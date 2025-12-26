@@ -31,13 +31,14 @@ export function SocketProvider({ children }: SocketProviderProps) {
   const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    // Connect to Socket.io server with polling fallback
+    // Connect to Socket.io server with WebSocket as primary transport
     const socketInstance = io({
       path: '/api/socketio',
       addTrailingSlash: false,
-      transports: ['polling', 'websocket'],
-      reconnectionAttempts: 3,
-      timeout: 5000,
+      transports: ['websocket', 'polling'],
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+      timeout: 10000,
     });
 
     socketRef.current = socketInstance;
