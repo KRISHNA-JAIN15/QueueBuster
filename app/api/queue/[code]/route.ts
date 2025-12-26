@@ -7,7 +7,7 @@ import {
   calculateEstimatedWaitTime,
   getWaitingTokens,
   getQueueStatus
-} from '@/lib/queue';
+} from '@/lib/queue-db';
 
 export async function GET(
   request: Request,
@@ -16,10 +16,10 @@ export async function GET(
   const { code } = await params;
   
   try {
-    const tokens = getTokens(code);
-    const servingToken = getServingToken(code);
-    const stats = getQueueStats(code);
-    const isOpen = getQueueStatus(code);
+    const tokens = await getTokens(code);
+    const servingToken = await getServingToken(code);
+    const stats = await getQueueStats(code);
+    const isOpen = await getQueueStatus(code);
     
     return NextResponse.json({
       success: true,
@@ -49,7 +49,7 @@ export async function POST(
     const { customerName, phoneNumber } = body;
     
     // Check if queue is open
-    const isOpen = getQueueStatus(code);
+    const isOpen = await getQueueStatus(code);
     if (!isOpen) {
       return NextResponse.json(
         { success: false, error: 'Queue is currently closed' },
@@ -57,12 +57,12 @@ export async function POST(
       );
     }
     
-    const token = generateToken(code, customerName, phoneNumber);
+    const token = await generateToken(code, customerName, phoneNumber);
     
     // Calculate position and estimated wait time
-    const waitingTokens = getWaitingTokens(code);
+    const waitingTokens = await getWaitingTokens(code);
     const position = waitingTokens.filter(t => t.number < token.number).length + 1;
-    const estimatedWaitTime = calculateEstimatedWaitTime(code, position);
+    const estimatedWaitTime = await calculateEstimatedWaitTime(code, position);
     
     return NextResponse.json({
       success: true,

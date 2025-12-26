@@ -8,7 +8,7 @@ import {
   resetQueue,
   calculateEstimatedWaitTime,
   getWaitingTokens
-} from '@/lib/queue';
+} from '@/lib/queue-db';
 
 export async function POST(
   request: Request,
@@ -25,17 +25,17 @@ export async function POST(
     switch (action) {
       case 'next': {
         // Complete current serving token first
-        const currentServing = getServingToken(code);
+        const currentServing = await getServingToken(code);
         if (currentServing) {
-          updateTokenStatus(code, currentServing.id, 'completed', {
+          await updateTokenStatus(code, currentServing.id, 'completed', {
             completedAt: new Date(),
           });
         }
         
         // Get next waiting token
-        const nextToken = getNextWaitingToken(code);
+        const nextToken = await getNextWaitingToken(code);
         if (nextToken) {
-          result = updateTokenStatus(code, nextToken.id, 'serving', {
+          result = await updateTokenStatus(code, nextToken.id, 'serving', {
             servedAt: new Date(),
           });
         } else {
@@ -51,14 +51,14 @@ export async function POST(
             { status: 400 }
           );
         }
-        result = updateTokenStatus(code, tokenId, 'no-show');
+        result = await updateTokenStatus(code, tokenId, 'no-show');
         break;
       }
       
       case 'complete': {
-        const currentServing = getServingToken(code);
+        const currentServing = await getServingToken(code);
         if (currentServing) {
-          result = updateTokenStatus(code, currentServing.id, 'completed', {
+          result = await updateTokenStatus(code, currentServing.id, 'completed', {
             completedAt: new Date(),
           });
         } else {
@@ -68,19 +68,19 @@ export async function POST(
       }
       
       case 'open': {
-        setQueueStatus(code, true);
+        await setQueueStatus(code, true);
         result = { isOpen: true };
         break;
       }
       
       case 'close': {
-        setQueueStatus(code, false);
+        await setQueueStatus(code, false);
         result = { isOpen: false };
         break;
       }
       
       case 'reset': {
-        resetQueue(code);
+        await resetQueue(code);
         result = { reset: true };
         break;
       }
@@ -93,21 +93,24 @@ export async function POST(
     }
     
     // Get updated queue data
-    const tokens = getTokens(code);
-    const servingToken = getServingToken(code);
-    const waitingTokens = getWaitingTokens(code);
+    const tokens = await getTokens(code);
+    const servingToken = await getServingToken(code);
+    const waitingTokens = await getWaitingTokens(code);
     
     // Calculate estimated wait times for all waiting tokens
-    const tokensWithWaitTime = tokens.map(token => {
-      if (token.status === 'waiting') {
-        const position = waitingTokens.filter(t => t.number < token.number).length + 1;
-        return {
-          ...token,
-          estimatedWaitTime: calculateEstimatedWaitTime(code, position),
-        };
-      }
-      return token;
-    });
+    const tokensWithWaitTime = await Promise.all(
+      tokens.map(async (token) => {
+        if (token.status === 'waiting') {
+          const position = waitingTokens.filter(t => t.number < token.number).length + 1;
+          const estimatedWaitTime = await calculateEstimatedWaitTime(code, position);
+          return {
+            ...token,
+            estimatedWaitTime,
+          };
+        }
+        return token;
+      })
+    );
     
     return NextResponse.json({
       success: true,

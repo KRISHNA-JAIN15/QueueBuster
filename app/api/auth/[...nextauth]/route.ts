@@ -1,7 +1,7 @@
 import NextAuth, { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import { compare, hash } from 'bcryptjs';
-import { getUserByEmail, createUser, getBusinessByOwnerId } from '@/lib/queue';
+import { getUserByEmail, createUser, getBusinessByOwnerId } from '@/lib/queue-db';
 
 declare module 'next-auth' {
   interface User {
@@ -49,20 +49,20 @@ export const authOptions: NextAuthOptions = {
             throw new Error('Name and business name are required for registration');
           }
 
-          const existingUser = getUserByEmail(credentials.email);
+          const existingUser = await getUserByEmail(credentials.email);
           if (existingUser) {
             throw new Error('Email already exists');
           }
 
           const hashedPassword = await hash(credentials.password, 12);
-          const user = createUser(
+          const user = await createUser(
             credentials.email,
             hashedPassword,
             credentials.name,
             credentials.businessName
           );
 
-          const business = getBusinessByOwnerId(user.id);
+          const business = await getBusinessByOwnerId(user.id);
 
           return {
             id: user.id,
@@ -73,7 +73,7 @@ export const authOptions: NextAuthOptions = {
           };
         } else {
           // Login
-          const user = getUserByEmail(credentials.email);
+          const user = await getUserByEmail(credentials.email);
           if (!user || !user.password) {
             throw new Error('Invalid credentials');
           }
@@ -83,7 +83,7 @@ export const authOptions: NextAuthOptions = {
             throw new Error('Invalid credentials');
           }
 
-          const business = getBusinessByOwnerId(user.id);
+          const business = await getBusinessByOwnerId(user.id);
 
           return {
             id: user.id,
