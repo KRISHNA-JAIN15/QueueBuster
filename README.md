@@ -6,6 +6,8 @@ A digital token system for small clinics, salons, and businesses. Eliminate crow
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
 ![Socket.io](https://img.shields.io/badge/Socket.io-4-purple)
 
+<img width="1919" height="913" alt="Screenshot 2025-12-27 115148" src="https://github.com/user-attachments/assets/2a656ebc-04bd-4c35-9a52-21f46a653657" />
+
 ## Features
 
 ### Customer View
